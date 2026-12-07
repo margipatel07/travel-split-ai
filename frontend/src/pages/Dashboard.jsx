@@ -88,6 +88,18 @@ export default function Dashboard() {
     }
   };
 
+  const handleDeleteTrip = async (e, tripId, tripTitle) => {
+    e.stopPropagation();
+    const ok = window.confirm(`Delete "${tripTitle}"? This will also remove its expenses and members.`);
+    if (!ok) return;
+    try {
+      await axiosClient.delete(`/trips/${tripId}`);
+      setTrips((prev) => prev.filter((t) => t.id !== tripId));
+    } catch (err) {
+      setError(err?.response?.data?.detail || "Could not delete trip.");
+    }
+  };
+
   const totalTripBudget = trips.reduce(
     (sum, t) => sum + (Number(t.budget) || 0),
     0
@@ -144,7 +156,28 @@ export default function Dashboard() {
             </p>
           </div>
 
-          <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => {
+              if (trips.length > 0) {
+                navigate(`/trips/${trips[0].id}#ai-assistant`);
+              } else {
+                setIsModalOpen(true);
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                if (trips.length > 0) {
+                  navigate(`/trips/${trips[0].id}#ai-assistant`);
+                } else {
+                  setIsModalOpen(true);
+                }
+              }
+            }}
+            className="cursor-pointer bg-white rounded-xl border border-slate-200 hover:border-[#109876] p-5 shadow-sm hover:shadow-md transition"
+          >
             <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
               <span>AI ASSISTANT</span>
               <Sparkles className="w-4 h-4 text-[#109876]" />
@@ -210,9 +243,18 @@ export default function Dashboard() {
                       <h3 className="text-base font-bold text-slate-900 group-hover:text-[#109876] transition">
                         {trip.title}
                       </h3>
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#e7f6f2] text-[#0c7c60]">
-                        {trip.currency || "INR"}
-                      </span>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#e7f6f2] text-[#0c7c60]">
+                          {trip.currency || "INR"}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={(e) => handleDeleteTrip(e, trip.id, trip.title)}
+                          className="text-xs font-medium px-2 py-0.5 rounded-md border border-red-200 text-red-600 hover:bg-red-50 transition"
+                        >
+                          Delete
+                        </button>
+                      </div>
                     </div>
                     <div className="mt-2 flex items-center gap-1.5 text-xs text-slate-600">
                       <MapPin className="w-3.5 h-3.5 text-[#109876] shrink-0" />

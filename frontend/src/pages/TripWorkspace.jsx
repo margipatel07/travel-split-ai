@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 import {
   Plus,
   Users,
@@ -52,6 +52,8 @@ function formatItineraryForDisplay(raw) {
 export default function TripWorkspace() {
   const { tripId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [highlightAi, setHighlightAi] = useState(false);
 
   const [trip, setTrip] = useState(null);
   const [summary, setSummary] = useState({
@@ -104,6 +106,23 @@ export default function TripWorkspace() {
   useEffect(() => {
     loadWorkspaceData();
   }, [loadWorkspaceData]);
+
+  useEffect(() => {
+    if (location.hash === "#ai-assistant" && !loading) {
+      const el = document.getElementById("ai-assistant");
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      setHighlightAi(true);
+      navigate(location.pathname, { replace: true });
+    }
+  }, [location.hash, location.pathname, loading, navigate]);
+
+  useEffect(() => {
+    if (!highlightAi) return;
+    const timer = setTimeout(() => setHighlightAi(false), 2600);
+    return () => clearTimeout(timer);
+  }, [highlightAi]);
 
   const handleAddExpense = async (expenseData) => {
     await axiosClient.post(`/trips/${tripId}/expenses`, expenseData);
@@ -296,7 +315,14 @@ export default function TripWorkspace() {
             </div>
 
             {/* AI Itinerary Generator */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+            <div
+              id="ai-assistant"
+              className={`rounded-2xl border p-6 shadow-sm transition-all duration-500 ${
+                highlightAi
+                  ? "bg-[#f2fbf8] border-[#109876] ring-2 ring-[#109876]/40"
+                  : "bg-white border-slate-200"
+              }`}
+            >
               <div className="flex items-center gap-2 mb-4">
                 <Sparkles className="w-4 h-4 text-[#109876]" />
                 <h2 className="text-base font-bold text-slate-900">

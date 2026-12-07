@@ -470,6 +470,22 @@ def add_trip_expense(
         "split_between": exp.split_between,
     }
 
+@router.delete("/{trip_id}", response_model=dict)
+def delete_trip(
+    trip_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    trip = db.query(Trip).filter(Trip.id == trip_id).first()
+    if not trip:
+        raise HTTPException(status_code=404, detail="Trip not found")
+    if trip.owner_id != current_user.id and not _has_trip_access(db, trip, current_user):
+        raise HTTPException(status_code=403, detail="You do not have access to this trip")
+
+    db.delete(trip)
+    db.commit()
+    return {"deleted": True, "id": trip_id}
+
 @router.delete("/{trip_id}/expenses/{expense_id}", response_model=dict)
 def delete_trip_expense(
     trip_id: int,
