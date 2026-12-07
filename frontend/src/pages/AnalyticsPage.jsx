@@ -86,13 +86,13 @@ export default function AnalyticsPage() {
             <button
               type="button"
               onClick={() => navigate(`/trips/${tripId}`)}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#109876] mb-2"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back to Trip Workspace</span>
             </button>
             <h1 className="text-2xl font-bold text-slate-900">
-              {trip ? `${trip.title} — Analytics` : "Trip Analytics"}
+              {trip ? `${trip.title} - Analytics` : "Trip Analytics"}
             </h1>
             <p className="text-xs text-slate-500 mt-0.5">
               Total recorded spend:{" "}
@@ -113,7 +113,7 @@ export default function AnalyticsPage() {
             {error}
           </div>
         ) : expenses.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-sm text-slate-500">
+          <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-500">
             Add some expenses in the trip workspace to see category and contributor charts.
           </div>
         ) : (
@@ -135,7 +135,7 @@ export default function AnalyticsPage() {
                       nameKey="name"
                       cx="50%"
                       cy="50%"
-                      outerRadius={95}
+                      outerRadius={90}
                       label
                     >
                       {categoryData.map((entry, idx) => (
@@ -172,8 +172,8 @@ export default function AnalyticsPage() {
                 </ResponsiveContainer>
               </div>
             </div>
-          </div>
-          {/* Budget vs Spend Full-Width Card */}
+
+            {/* Budget vs Spend Full-Width Card */}
             <div className="lg:col-span-2">
               <BudgetChart
                 budget={trip?.budget}
@@ -181,6 +181,7 @@ export default function AnalyticsPage() {
                 currency={currency}
               />
             </div>
+          </div>
         )}
       </main>
     </div>
