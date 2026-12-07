@@ -4,14 +4,13 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app.auth import get_current_user
 from app.database import get_db
-from app.models import Expense, ExpenseSplit, Trip, TripMember, User
-from app.schemas import (
-    ExpenseCreate,
-    ExpenseResponse,
-    ExpenseUpdate,
-    SettleRequest,
-    SimplifiedDebtItem,
+from app.models import (
+    Expense,
+    Trip,
+    TripMember,
+    User,
 )
+
 from app.split_logic import simplify_debts
 
 router = APIRouter(prefix="/api/expenses", tags=["Expenses & Balances"])
@@ -28,9 +27,9 @@ def _verify_membership(db: Session, trip_id: int, user_id: int) -> str:
     return member.role
 
 
-def _to_expense_response(exp: Expense) -> ExpenseResponse:
+def _to_expense_response(exp: Expense) -> dict:
     payer_name = exp.paid_by_user.full_name if exp.paid_by_user else f"User #{exp.paid_by_id}"
-    return ExpenseResponse(
+    return dict(
         id=exp.id,
         trip_id=exp.trip_id,
         paid_by_id=exp.paid_by_id,
@@ -43,9 +42,9 @@ def _to_expense_response(exp: Expense) -> ExpenseResponse:
     )
 
 
-@router.post("/add-expense", response_model=ExpenseResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/add-expense", response_model=dict, status_code=status.HTTP_201_CREATED)
 def add_expense(
-    payload: ExpenseCreate,
+    payload: dict,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -86,7 +85,7 @@ def add_expense(
     share_each = round(float(payload.amount) / len(participant_ids), 2)
     for uid in participant_ids:
         db.add(
-            ExpenseSplit(
+            dict(
                 expense_id=expense.id,
                 user_id=uid,
                 share_amount=share_each,
@@ -99,7 +98,7 @@ def add_expense(
     return _to_expense_response(expense)
 
 
-@router.get("/trip/{trip_id}", response_model=List[ExpenseResponse])
+@router.get("/trip/{trip_id}", response_model=List[dict])
 def list_trip_expenses(
     trip_id: int,
     db: Session = Depends(get_db),
@@ -120,10 +119,10 @@ def list_trip_expenses(
     return [_to_expense_response(e) for e in expenses]
 
 
-@router.put("/{expense_id}", response_model=ExpenseResponse)
+@router.put("/{expense_id}", response_model=dict)
 def update_expense(
     expense_id: int,
-    payload: ExpenseUpdate,
+    payload: dict,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -145,7 +144,7 @@ def update_expense(
     if payload.amount is not None and float(payload.amount) != float(expense.amount):
         new_amt = round(float(payload.amount), 2)
         expense.amount = new_amt
-        splits = db.query(ExpenseSplit).filter(ExpenseSplit.expense_id == expense.id).all()
+        splits = db.query(dict).filter(dict.expense_id == expense.id).all()
         if splits:
             share_each = round(new_amt / len(splits), 2)
             for s in splits:
@@ -175,7 +174,7 @@ def delete_expense(
     return {"message": "Expense deleted"}
 
 
-@router.get("/get-balances/{trip_id}", response_model=List[SimplifiedDebtItem])
+@router.get("/get-balances/{trip_id}", response_model=List[dict])
 def get_balances(
     trip_id: int,
     db: Session = Depends(get_db),
@@ -205,21 +204,21 @@ def get_balances(
         net_balances[exp.paid_by_id] = net_balances.get(exp.paid_by_id, 0.0) + amt
 
         splits = (
-            db.query(ExpenseSplit)
-            .filter(ExpenseSplit.expense_id == exp.id, ExpenseSplit.is_settled == False)
+            db.query(dict)
+            .filter(dict.expense_id == exp.id, dict.is_settled == False)
             .all()
         )
         for sp in splits:
             net_balances[sp.user_id] = net_balances.get(sp.user_id, 0.0) - float(sp.share_amount)
 
     simplified = simplify_debts(net_balances=net_balances, user_lookup=user_lookup)
-    return [SimplifiedDebtItem(**item) for item in simplified]
+    return [dict(**item) for item in simplified]
 
 
 @router.post("/settle/{trip_id}")
 def settle_debt(
     trip_id: int,
-    payload: SettleRequest,
+    payload: dict,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -244,7 +243,7 @@ def settle_debt(
     db.refresh(settlement_exp)
 
     db.add(
-        ExpenseSplit(
+        dict(
             expense_id=settlement_exp.id,
             user_id=payload.to_user_id,
             share_amount=round(float(payload.amount), 2),

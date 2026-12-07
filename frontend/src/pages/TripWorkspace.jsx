@@ -15,6 +15,40 @@ import ExpenseModal from "../components/ExpenseModal";
 import SplitSummary from "../components/SplitSummary";
 import axiosClient from "../api/axiosClient";
 
+
+function formatItineraryForDisplay(raw) {
+  if (!raw) return "";
+  let data = raw;
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    if (trimmed.startsWith("[") || trimmed.startsWith("{")) {
+      try {
+        data = JSON.parse(trimmed);
+      } catch {
+        return raw;
+      }
+    } else {
+      return raw;
+    }
+  }
+  if (Array.isArray(data)) {
+    return data
+      .map((item, idx) => {
+        if (!item || typeof item !== "object") return String(item);
+        const dayNum = item.day_number ?? idx + 1;
+        const rawTitle = item.title || `Day ${dayNum}`;
+        const title = String(rawTitle).replace(/^Day\s*\d+\s*:\s*/i, "");
+        const desc = item.description || "";
+        return `Day ${dayNum}: ${title}\n${desc}`;
+      })
+      .join("\n\n----------------------------------------\n\n");
+  }
+  if (typeof data === "object") {
+    return JSON.stringify(data, null, 2);
+  }
+  return String(data);
+}
+
 export default function TripWorkspace() {
   const { tripId } = useParams();
   const navigate = useNavigate();
@@ -51,7 +85,8 @@ export default function TripWorkspace() {
         axiosClient.get(`/trips/${tripId}/summary`),
       ]);
       setTrip(tripRes.data);
-      setItineraryText(tripRes.data.ai_itinerary || "");
+      const savedPlan = tripRes.data?.ai_itinerary ?? "";
+      setItineraryText(formatItineraryForDisplay(savedPlan));
       setSummary(
         summaryRes.data || {
           total_expense: 0,
@@ -110,7 +145,9 @@ export default function TripWorkspace() {
         days: Number(days) || 3,
         preferences: preferences.trim() || null,
       });
-      setItineraryText(res.data.itinerary || "");
+      const rawPlan = res.data?.ai_itinerary ?? res.data?.itinerary ?? "";
+      const safeText = typeof rawPlan === "string" ? rawPlan : JSON.stringify(rawPlan, null, 2);
+      setItineraryText(formatItineraryForDisplay(rawPlan));
     } catch (err) {
       setAiError(
         err?.response?.data?.detail ||

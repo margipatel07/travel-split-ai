@@ -1,23 +1,15 @@
 import json
+import os
 from typing import List, Optional
 from google import genai
 from app.config import settings
 
 
-def _fallback_itinerary(destination: str, days: int, budget: float) -> List[dict]:
-    per_day = round(budget / max(days, 1), 2)
-    items: List[dict] = []
-    for day in range(1, days + 1):
-        items.append(
-            {
-                "day_number": day,
-                "title": f"Day {day}: Explore {destination}",
-                "description": f"Sightseeing, local food spots, and relaxed group activities in {destination}.",
-                "estimated_cost": per_day,
-                "category": "Activity",
-            }
-        )
-    return items
+def _resolve_api_key() -> str:
+    key = (settings.GEMINI_API_KEY or "").strip()
+    if not key or key == "your_gemini_api_key_here":
+        key = (os.getenv("GEMINI_API_KEY") or "").strip()
+    return key.strip('"').strip("'")
 
 
 def generate_itinerary_with_ai(
@@ -26,61 +18,59 @@ def generate_itinerary_with_ai(
     budget: float,
     preferences: Optional[str] = None,
 ) -> List[dict]:
-    if not settings.GEMINI_API_KEY or settings.GEMINI_API_KEY == "your_gemini_api_key_here":
-        return _fallback_itinerary(destination, days, budget)
+    api_key = _resolve_api_key()
+    if not api_key or api_key == "your_gemini_api_key_here":
+        raise ValueError("GEMINI_API_KEY missing hai. Kripya apni valid Gemini API key set karein.")
 
-    client = genai.Client(api_key=settings.GEMINI_API_KEY)
-
-    pref_line = f"Group preferences: {preferences}." if preferences else ""
+    client = genai.Client(api_key=api_key)
+    pref_line = f"User/group preferences: {preferences}." if preferences else ""
     prompt = (
-        f"Create a {days}-day travel itinerary for '{destination}' with a total group budget of INR {budget}. "
-        f"{pref_line} "
-        "Return ONLY a valid JSON list of objects. Each object must have exact keys: "
+        f"You are an expert travel planner like Gemini. Create a rich, detailed {days}-day travel itinerary "
+        f"for '{destination}' with a total group budget of INR {budget}. {pref_line} "
+        "Tailor every day specifically to the destination and preferences (such as cafes, local spots, timing, "
+        "and practical tips). Return ONLY a valid JSON list of objects. Each object must have exact keys: "
         "'day_number' (integer 1..days), 'title' (string), 'description' (string), "
         "'estimated_cost' (number in INR), and 'category' (one of 'Hotel', 'Food', 'Travel', 'Activity'). "
         "Do not include markdown code fences or extra text."
     )
 
-    try:
-        response = client.models.generate_content(
-            model="gemini-2.5-flash",
-            contents=prompt,
+    response = client.models.generate_content(
+        model="gemini-3.5-flash-lite",
+        contents=prompt,
+    )
+    raw_text = (response.text or "").strip()
+
+    if raw_text.startswith("```"):
+        lines = [line for line in raw_text.splitlines() if not line.strip().startswith("```")]
+        raw_text = "\n".join(lines).strip()
+
+    parsed = json.loads(raw_text)
+    if not isinstance(parsed, list) or len(parsed) == 0:
+        raise ValueError("Gemini ne valid itinerary list return nahi ki.")
+
+    cleaned_items: List[dict] = []
+    for idx, entry in enumerate(parsed):
+        if not isinstance(entry, dict):
+            continue
+        day_num = entry.get("day_number")
+        if not isinstance(day_num, int) or day_num < 1:
+            day_num = (idx % max(days, 1)) + 1
+        try:
+            cost_num = round(float(entry.get("estimated_cost", 0)), 2)
+        except (TypeError, ValueError):
+            cost_num = 0.0
+
+        cleaned_items.append(
+            {
+                "day_number": day_num,
+                "title": str(entry.get("title") or f"Day {day_num} Plan"),
+                "description": str(entry.get("description") or ""),
+                "estimated_cost": cost_num,
+                "category": str(entry.get("category") or "Activity"),
+            }
         )
-        raw_text = (response.text or "").strip()
 
-        if raw_text.startswith("```"):
-            lines = raw_text.splitlines()
-            lines = [line for line in lines if not line.strip().startswith("```")]
-            raw_text = "\n".join(lines).strip()
+    if not cleaned_items:
+        raise ValueError("Gemini response ko format nahi kiya ja saka.")
 
-        parsed = json.loads(raw_text)
-        if not isinstance(parsed, list) or len(parsed) == 0:
-            return _fallback_itinerary(destination, days, budget)
-
-        cleaned_items: List[dict] = []
-        for idx, entry in enumerate(parsed):
-            if not isinstance(entry, dict):
-                continue
-            day_num = entry.get("day_number")
-            if not isinstance(day_num, int) or day_num < 1:
-                day_num = (idx % days) + 1
-            cost_val = entry.get("estimated_cost", 0)
-            try:
-                cost_num = round(float(cost_val), 2)
-            except (TypeError, ValueError):
-                cost_num = 0.0
-
-            cleaned_items.append(
-                {
-                    "day_number": day_num,
-                    "title": str(entry.get("title") or f"Day {day_num} Plan"),
-                    "description": str(entry.get("description") or ""),
-                    "estimated_cost": cost_num,
-                    "category": str(entry.get("category") or "Activity"),
-                }
-            )
-
-        return cleaned_items if cleaned_items else _fallback_itinerary(destination, days, budget)
-
-    except Exception:
-        return _fallback_itinerary(destination, days, budget)
+    return cleaned_items
