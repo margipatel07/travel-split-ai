@@ -16,6 +16,7 @@ import {
 import { ArrowLeft, PieChart as PieIcon, BarChart3 } from "lucide-react";
 import Navbar from "../components/Navbar";
 import axiosClient from "../api/axiosClient";
+import BudgetChart from "../components/BudgetChart";
 
 const COLORS = ["#109876", "#0f766e", "#3b82f6", "#f59e0b", "#64748b", "#8b5cf6"];
 
@@ -172,6 +173,14 @@ export default function AnalyticsPage() {
               </div>
             </div>
           </div>
+          {/* Budget vs Spend Full-Width Card */}
+            <div className="lg:col-span-2">
+              <BudgetChart
+                budget={trip?.budget}
+                totalSpent={totalSpent}
+                currency={currency}
+              />
+            </div>
         )}
       </main>
     </div>
