@@ -22,3 +22,6 @@ sqlalchemy
 pydantic-settings
 google-genai
 python-jose[cryptography]
+
+passlib[bcrypt]
+bcrypt
