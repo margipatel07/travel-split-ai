@@ -7,3 +7,8 @@ uvicorn[standard]
 
 fastapi
 uvicorn[standard]
+
+sqlalchemy
+pydantic-settings
+google-genai
+python-jose[cryptography]
