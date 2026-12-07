@@ -17,3 +17,8 @@ sqlalchemy
 pydantic-settings
 google-genai
 python-jose[cryptography]
+
+sqlalchemy
+pydantic-settings
+google-genai
+python-jose[cryptography]
