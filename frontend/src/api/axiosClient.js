@@ -1,7 +1,9 @@
 import axios from "axios";
 
 const axiosClient = axios.create({
-  baseURL: "http://127.0.0.1:8000/api",
+  baseURL:
+    import.meta.env.VITE_API_URL ||
+    "https://travel-split-ai-backend.onrender.com/api",
   headers: {
     "Content-Type": "application/json",
   },
