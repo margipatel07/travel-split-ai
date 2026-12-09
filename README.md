@@ -7,6 +7,8 @@ A full-stack group travel budget, expense splitting, settlement calculation, vis
 - Backend API and Interactive Docs: https://travel-split-ai-backend.onrender.com/docs
 - GitHub Repository: https://github.com/margipatel07/travel-split-ai
 
+Note for Testers and Developers: Because the app uses free-tier hosting (such as Render and Vercel), initial page loads or API responses may occasionally take a few extra seconds (around 5-10 seconds) to wake up. Thanks for your patience while testing!
+
 ## Overview and Problem Solved
 Planning group trips and splitting shared expenses often gets scattered across chats, notes, and spreadsheets, making balances, settlements, and day-by-day planning harder to track in one place.
 
@@ -33,6 +35,9 @@ RoamSplit AI brings trip setup, expense tracking, fair splitting and settlements
 - Built and tested core endpoints (200 and 201 responses) across demo login, trips, expenses, splits and settlements, analytics, and Gemini itinerary generation.
 
 ### Fixes and Improvements After Testing
+- Login UX Improvement: Added a password visibility toggle (eye icon) on the login screen so users can easily verify their password while typing.
+- Plan and Trip Management Controls: Added a delete option for created plans/items so users can cleanly remove unwanted entries after creation.
+- Active Navigation Highlighting: Added visual active-state highlighting across sections (such as highlighting the AI tab when opened) so users always know which view they are currently exploring.
 - CORS Policy Fix: Fixed cross-origin request issues between the Vercel frontend and Render backend by updating CORS allowed origins and preview origin regex in app/main.py and redeploying via GitHub.
 - Cold-Start Mitigation: Configured an UptimeRobot monitor pinging /docs every 5 minutes so the free-tier backend stays responsive for demos and judging.
 
