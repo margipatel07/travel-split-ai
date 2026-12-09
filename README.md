@@ -6,6 +6,7 @@ A full-stack group travel budget, expense splitting, settlement calculation, vis
 - Frontend (Live Web App): https://travel-split-ai.vercel.app
 - Backend API and Interactive Docs: https://travel-split-ai-backend.onrender.com/docs
 - GitHub Repository: https://github.com/margipatel07/travel-split-ai
+- Video Walkthrough: [Watch RoamSplit AI Demo on YouTube](https://youtu.be/_uUnEf_JdVI)
 
 Note for Testers and Developers: Because the app uses free-tier hosting (such as Render and Vercel), initial page loads or API responses may occasionally take a few extra seconds (around 5-10 seconds) to wake up. Thanks for your patience while testing!
 
@@ -13,6 +14,11 @@ Note for Testers and Developers: Because the app uses free-tier hosting (such as
 Planning group trips and splitting shared expenses often gets scattered across chats, notes, and spreadsheets, making balances, settlements, and day-by-day planning harder to track in one place.
 
 RoamSplit AI brings trip setup, expense tracking, fair splitting and settlements, spending analytics, and AI itinerary planning together in a single full-stack workflow.
+
+## Demo Walkthrough
+Watch the full project walkthrough to see the end-to-end flow in action:
+- **Video Link:** [RoamSplit AI - Silicon Valley Walkthrough](https://youtu.be/_uUnEf_JdVI)
+- **What’s Covered:** Instant demo login, creating trips, adding and splitting expenses, viewing settlements and analytics, and generating an AI itinerary.
 
 ## Key Features
 - Instant Demo Account Access: One-click demo account login (Rohan) so judges and testers can explore immediately without creating a new account.
